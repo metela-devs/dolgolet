@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Протокол Долголетия: Интерактивное Руководство</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Merriweather:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+
+    <!-- Placeholder Comments as Required -->
+    <!-- Chosen Palette: Warm Stone & Nature (Minimalist). Background: Stone-50, Text: Stone-800, Accents: Sage Green and Terracotta. -->
+    
+    <!-- Application Structure Plan: The app is structured as a 'Digital Longevity Dashboard'. 
+         1. 'Overview': Sets the context with the core philosophy and quantitative breakdown of longevity factors.
+         2. 'Daily Rhythm': An interactive timeline (Circadian) allowing users to explore rituals hour-by-hour.
+         3. 'Fuel & Fasting': Focuses on nutrition windows and composition with interactive visualizers.
+         4. 'Movement Matrix': Explains training zones using charts.
+         5. 'Rest & Recovery': Focuses on sleep architecture and stress management tools.
+         This structure transforms a static list of rules into an explorable system, emphasizing that longevity is a cycle, not just a list. -->
+    
+    <!-- Visualization & Content Choices:
+         1. Pie Chart (Overview): Shows Epigenetics vs. Genetics. Goal: Empower the user (80% is in your control).
+         2. Line Chart (Daily Rhythm): Energy levels over 24h. Goal: Visualize Circadian Rhythm. Interaction: Hover to see optimal activities.
+         3. Doughnut Chart (Nutrition): Macro breakdown. Goal: Simplify 'what to eat'.
+         4. Bar Chart (Movement): Heart Rate Zones. Goal: Explain 'Zone 2' vs 'VO2 Max'.
+         5. Interactive Elements: Checklist toggles, Breathing pacer (CSS animation), Tab navigation.
+         Justification: Canvas/Chart.js used for all data viz to ensure responsiveness without SVG. HTML/CSS used for structural diagrams. -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        stone: {
+                            50: '#fafaf9',
+                            100: '#f5f5f4',
+                            800: '#292524',
+                            900: '#1c1917',
+                        },
+                        sage: {
+                            100: '#e6f0e6',
+                            500: '#84a98c',
+                            600: '#52796f',
+                        },
+                        terra: {
+                            500: '#e07a5f',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Merriweather', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Chart Container Styles per Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f5f5f4; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #d6d3d1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a29e; 
+        }
+
+        /* Breathing Animation */
+        .breathing-circle {
+            animation: breathe 8s infinite ease-in-out;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            40% { transform: scale(1.5); opacity: 0.4; }
+            60% { transform: scale(1.5); opacity: 0.4; } 
+        }
+        
+        /* Utility for hiding sections */
+        .hidden-section {
+            display: none;
+        }
+        
+        .active-nav {
+            border-bottom: 2px solid #52796f;
+            color: #1c1917;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 font-sans antialiased selection:bg-sage-100">
+
+    <!-- Main App Container -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 min-h-screen flex flex-col">
+
+        <!-- Header -->
+        <header class="mb-10 text-center space-y-4">
+            <h1 class="text-4xl md:text-5xl font-serif font-bold text-stone-900 tracking-tight">Протокол Долголетия</h1>
+            <p class="text-lg text-stone-600 max-w-2xl mx-auto">Научно обоснованное руководство по оптимизации здоровья, энергии и продолжительности жизни. Система ежедневных ритуалов.</p>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="flex flex-wrap justify-center gap-6 mb-12 border-b border-stone-200 pb-2 sticky top-0 bg-stone-50 z-10 pt-4">
+            <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn active-nav pb-2 hover:text-sage-600 transition-colors">Обзор</button>
+            <button onclick="switchTab('rhythm')" id="nav-rhythm" class="nav-btn pb-2 text-stone-500 hover:text-sage-600 transition-colors">Циркадные Ритмы</button>
+            <button onclick="switchTab('nutrition')" id="nav-nutrition" class="nav-btn pb-2 text-stone-500 hover:text-sage-600 transition-colors">Питание</button>
+            <button onclick="switchTab('movement')" id="nav-movement" class="nav-btn pb-2 text-stone-500 hover:text-sage-600 transition-colors">Движение</button>
+            <button onclick="switchTab('recovery')" id="nav-recovery" class="nav-btn pb-2 text-stone-500 hover:text-sage-600 transition-colors">Сон и Стресс</button>
+        </nav>
+
+        <!-- CONTENT SECTIONS -->
+
+        <!-- 1. OVERVIEW SECTION -->
+        <section id="overview" class="app-section space-y-12 animate-fade-in">
+            <div class="bg-white rounded-xl shadow-sm p-6 md:p-8 border border-stone-100">
+                <h2 class="text-2xl font-serif font-bold mb-4 text-stone-900">Философия Системы</h2>
+                <p class="text-stone-700 leading-relaxed mb-6">
+                    В основе данного протокола лежит исследование «Голубых зон» и современные данные нейробиологии. 
+                    Долголетие — это не удача, а результат системного воздействия на эпигенетику. 
+                    Этот раздел дает общее представление о факторах, влияющих на качество и продолжительность жизни.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <h3 class="font-bold text-lg mb-2 text-sage-600">Ключевая концепция: Эпигенетика</h3>
+                        <p class="text-sm text-stone-600 mb-4">
+                            Многие считают, что здоровье определено генами. Исследования показывают, что генетика определяет лишь около 20% продолжительности жизни. Остальные 80% — это ваш образ жизни (эпигенетика).
+                        </p>
+                        <ul class="space-y-2 text-sm">
+                            <li class="flex items-center"><span class="w-2 h-2 bg-sage-500 rounded-full mr-2"></span>Сон и восстановление</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-terra-500 rounded-full mr-2"></span>Питание и метаболизм</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-stone-400 rounded-full mr-2"></span>Физическая активность</li>
+                            <li class="flex items-center"><span class="w-2 h-2 bg-stone-800 rounded-full mr-2"></span>Стресс-менеджмент</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <div class="chart-container">
+                            <canvas id="longevityPieChart"></canvas>
+                        </div>
+                        <p class="text-xs text-center text-stone-500 mt-2">Вклад факторов в долголетие</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Core Principles Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-sage-100 p-6 rounded-lg">
+                    <h3 class="font-bold text-sage-600 mb-2">1. Постоянство</h3>
+                    <p class="text-sm text-stone-700">Маленькие ежедневные действия важнее редких героических усилий. Ритуал побеждает мотивацию.</p>
+                </div>
+                <div class="bg-stone-100 p-6 rounded-lg">
+                    <h3 class="font-bold text-stone-600 mb-2">2. Гормезис</h3>
+                    <p class="text-sm text-stone-700">Краткосрочный контролируемый стресс (холод, сауна, голодание, спорт) укрепляет организм.</p>
+                </div>
+                <div class="bg-white border border-stone-200 p-6 rounded-lg">
+                    <h3 class="font-bold text-terra-500 mb-2">3. Метаболическая гибкость</h3>
+                    <p class="text-sm text-stone-700">Способность организма эффективно переключаться между сжиганием глюкозы и жиров.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. RHYTHM SECTION -->
+        <section id="rhythm" class="app-section hidden-section space-y-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <h2 class="text-2xl font-serif font-bold mb-4">Циркадные Ритмы</h2>
+                <p class="text-stone-600 mb-6">
+                    Ваше тело — это часы. Синхронизация действий с гормональными пиками (кортизол утром, мелатонин вечером) — самый простой способ увеличить энергию.
+                </p>
+            </div>
+
+            <!-- Energy Chart -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                <h3 class="text-lg font-bold mb-4 text-center">Энергетическая кривая дня</h3>
+                <div class="chart-container">
+                    <canvas id="circadianChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Interactive Timeline -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+                <div class="space-y-4">
+                    <h3 class="font-serif font-bold text-xl text-sage-600">Утренний Протокол (06:00 - 10:00)</h3>
+                    <div class="bg-white p-4 rounded border-l-4 border-sage-500 shadow-sm cursor-pointer hover:bg-stone-50 transition" onclick="toggleDetail('morning-1')">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">06:30 - 07:30</span>
+                            <span class="text-sm bg-sage-100 text-sage-600 px-2 py-1 rounded">Пробуждение</span>
+                        </div>
+                        <p id="morning-1" class="text-sm mt-2 hidden text-stone-600">
+                            <strong>1. Свет:</strong> Получить яркий солнечный свет в глаза в первые 30 мин (запускает кортизоловый пик).<br>
+                            <strong>2. Вода:</strong> 500мл воды с щепоткой морской соли.<br>
+                            <strong>3. Движение:</strong> Легкая разминка или прогулка.
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded border-l-4 border-sage-500 shadow-sm cursor-pointer hover:bg-stone-50 transition" onclick="toggleDetail('morning-2')">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">08:00 - 10:00</span>
+                            <span class="text-sm bg-sage-100 text-sage-600 px-2 py-1 rounded">Глубокая работа</span>
+                        </div>
+                        <p id="morning-2" class="text-sm mt-2 hidden text-stone-600">
+                            Пик концентрации. Избегайте кофеина в первые 90 минут после сна, чтобы избежать "послеобеденной ямы". Занимайтесь самой сложной когнитивной работой сейчас.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <h3 class="font-serif font-bold text-xl text-terra-500">Вечерний Протокол (18:00 - 23:00)</h3>
+                    <div class="bg-white p-4 rounded border-l-4 border-terra-500 shadow-sm cursor-pointer hover:bg-stone-50 transition" onclick="toggleDetail('evening-1')">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">18:00 - 20:00</span>
+                            <span class="text-sm bg-terra-100 text-terra-500 px-2 py-1 rounded">Ужин и Закат</span>
+                        </div>
+                        <p id="evening-1" class="text-sm mt-2 hidden text-stone-600">
+                            Последний прием пищи за 3-4 часа до сна. Прогулка на закате сообщает мозгу, что день окончен (снижение чувствительности к свету).
+                        </p>
+                    </div>
+                    <div class="bg-white p-4 rounded border-l-4 border-terra-500 shadow-sm cursor-pointer hover:bg-stone-50 transition" onclick="toggleDetail('evening-2')">
+                        <div class="flex justify-between items-center">
+                            <span class="font-bold">21:00 - 22:30</span>
+                            <span class="text-sm bg-terra-100 text-terra-500 px-2 py-1 rounded">Цифровой Детокс</span>
+                        </div>
+                        <p id="evening-2" class="text-sm mt-2 hidden text-stone-600">
+                            Исключить яркий верхний свет. Использовать лампы на уровне глаз. Блокировать синий свет экранов. Охладить комнату до 18-19°C.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <p class="text-center text-xs text-stone-400 italic">Нажмите на карточку, чтобы раскрыть детали</p>
+        </section>
+
+        <!-- 3. NUTRITION SECTION -->
+        <section id="nutrition" class="app-section hidden-section space-y-8">
+            <div class="bg-white rounded-xl shadow-sm p-8 border border-stone-100">
+                <h2 class="text-2xl font-serif font-bold mb-4">Стратегия Питания</h2>
+                <p class="text-stone-700 mb-6">
+                    Питание для долголетия — это не диета, а управление инсулином и mTOR. Основные принципы: цельные продукты, отсутствие сахара, пищевое окно.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                    <!-- Chart Col -->
+                    <div class="flex flex-col items-center justify-center">
+                        <h3 class="font-bold text-lg mb-4 text-center">Идеальная Тарелка Долголетия</h3>
+                        <div class="chart-container">
+                            <canvas id="nutritionDonut"></canvas>
+                        </div>
+                        <p class="text-xs text-stone-500 mt-4 max-w-xs text-center">Основано на средиземноморской диете с низким гликемическим индексом.</p>
+                    </div>
+
+                    <!-- Rules Col -->
+                    <div class="space-y-6">
+                        <h3 class="font-bold text-lg border-b border-stone-200 pb-2">Золотые Правила</h3>
+                        
+                        <div class="flex items-start">
+                            <div class="bg-sage-100 p-2 rounded mr-4 text-xl">🥗</div>
+                            <div>
+                                <h4 class="font-bold text-stone-800">Правило 80/20 (Растения)</h4>
+                                <p class="text-sm text-stone-600">80% тарелки должны занимать овощи (клетчатка). Это кормит микробиом и снижает скачки глюкозы.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="bg-terra-100 p-2 rounded mr-4 text-xl">⏳</div>
+                            <div>
+                                <h4 class="font-bold text-stone-800">Пищевое окно (TRE)</h4>
+                                <p class="text-sm text-stone-600">Старайтесь есть в окне 8-10 часов (например, с 10:00 до 18:00). 14-16 часов голодания запускают аутофагию (очистку клеток).</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-start">
+                            <div class="bg-stone-200 p-2 rounded mr-4 text-xl">🥩</div>
+                            <div>
+                                <h4 class="font-bold text-stone-800">Белок: 1.6г на кг веса</h4>
+                                <p class="text-sm text-stone-600">С возрастом анаболическая резистентность растет. Белок критичен для сохранения мышц.</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Simple Calculator Logic -->
+                        <div class="bg-stone-50 p-4 rounded border border-stone-200 mt-4">
+                            <label class="block text-xs font-bold uppercase text-stone-500 mb-1">Калькулятор Белка</label>
+                            <div class="flex items-center gap-4">
+                                <input type="number" id="weightInput" placeholder="Вес (кг)" class="border border-stone-300 rounded px-3 py-1 w-24" oninput="calculateProtein()">
+                                <span class="text-sm">Ваша цель: <span id="proteinResult" class="font-bold text-sage-600">0</span> г белка/день</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. MOVEMENT SECTION -->
+        <section id="movement" class="app-section hidden-section space-y-8">
+            <div class="text-center max-w-2xl mx-auto">
+                <h2 class="text-2xl font-serif font-bold mb-4">Движение как Лекарство</h2>
+                <p class="text-stone-600">
+                    Мышцы — это орган долголетия. Они регулируют глюкозу и выделяют миокины. Программа должна включать кардио, силу и мобильность.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Zone 2 Explanation -->
+                <div class="bg-white p-6 rounded-xl border border-stone-100 shadow-sm">
+                    <h3 class="font-bold text-lg mb-4 text-sage-600">Зона 2: Фундамент</h3>
+                    <p class="text-sm text-stone-700 mb-4">
+                        Тренировки в Зоне 2 (60-70% от макс. пульса) увеличивают количество митохондрий. Вы должны быть способны поддерживать разговор, но с трудом.
+                    </p>
+                    <div class="chart-container">
+                        <canvas id="heartRateChart"></canvas>
+                    </div>
+                    <p class="text-xs text-stone-400 mt-2 text-center">Рекомендуемое распределение тренировочного объема</p>
+                </div>
+
+                <!-- Strength & Stability -->
+                <div class="space-y-4">
+                    <div class="bg-stone-100 p-6 rounded-xl">
+                        <h3 class="font-bold text-lg mb-2 text-stone-800">Силовые Тренировки</h3>
+                        <p class="text-sm text-stone-600 mb-2">3-4 раза в неделю.</p>
+                        <ul class="text-sm list-disc list-inside text-stone-700 space-y-1">
+                            <li>Приседания/Выпады (Ноги)</li>
+                            <li>Тяги (Спина)</li>
+                            <li>Жимовые движения (Грудь/Плечи)</li>
+                            <li>Переноска тяжестей (Фермерская прогулка)</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 p-6 rounded-xl">
+                        <h3 class="font-bold text-lg mb-2 text-stone-800">Тест: Сила Хвата</h3>
+                        <p class="text-sm text-stone-600">
+                            Сила хвата имеет прямую корреляцию с продолжительностью жизни.
+                        </p>
+                        <div class="mt-4 bg-stone-100 rounded-full h-2 w-full overflow-hidden">
+                            <div class="bg-terra-500 h-full w-3/4"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-stone-400 mt-1">
+                            <span>Слабо</span>
+                            <span>Норма</span>
+                            <span class="font-bold text-terra-500">Цель</span>
+                        </div>
+                        <p class="text-xs mt-2 italic text-stone-500">Включите вис на турнике в ежедневную рутину (1-2 мин).</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. RECOVERY SECTION -->
+        <section id="recovery" class="app-section hidden-section space-y-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <!-- Sleep Hygiene -->
+                <div>
+                    <h2 class="text-2xl font-serif font-bold mb-4">Архитектура Сна</h2>
+                    <p class="text-stone-700 mb-6 text-sm">
+                        Качество сна важнее количества. Глубокий сон восстанавливает тело, REM-сон — психику.
+                    </p>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-stone-100">
+                        <h3 class="font-bold text-stone-800 mb-4">Чек-лист гигиены сна</h3>
+                        <div class="space-y-3">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-sage-600 rounded focus:ring-sage-500 border-stone-300">
+                                <span class="text-stone-700 text-sm">Комната темная (Blackout)</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-sage-600 rounded focus:ring-sage-500 border-stone-300">
+                                <span class="text-stone-700 text-sm">Температура 18-19°C</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-sage-600 rounded focus:ring-sage-500 border-stone-300">
+                                <span class="text-stone-700 text-sm">Нет еды за 3 часа до сна</span>
+                            </label>
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-sage-600 rounded focus:ring-sage-500 border-stone-300">
+                                <span class="text-stone-700 text-sm">Магний / Глицин (саплименты)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stress Management & Breathing -->
+                <div class="flex flex-col items-center justify-center bg-sage-50 rounded-xl p-8">
+                    <h3 class="font-bold text-sage-800 mb-2">Снижение Стресса: "Квадратное Дыхание"</h3>
+                    <p class="text-xs text-sage-600 mb-8 text-center max-w-xs">
+                        Используйте это упражнение для мгновенного снижения кортизола. Синхронизируйтесь с кругом.
+                    </p>
+                    
+                    <!-- Visual Breathing Widget -->
+                    <div class="relative w-48 h-48 flex items-center justify-center mb-6">
+                        <div class="absolute w-full h-full bg-sage-200 rounded-full breathing-circle"></div>
+                        <div class="relative z-10 text-sage-800 font-bold text-xl" id="breathText">Вдох</div>
+                    </div>
+                    
+                    <button onclick="toggleBreathing()" id="breathBtn" class="bg-sage-600 text-white px-6 py-2 rounded-full hover:bg-sage-700 transition shadow-sm text-sm">
+                        Старт / Стоп
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="mt-auto pt-12 text-center text-xs text-stone-400">
+            <p>Данный материал носит информационный характер. Перед изменением режима проконсультируйтесь с врачом.</p>
+            <p class="mt-2">&copy; 2023 Longevity Protocol Interactive</p>
+        </footer>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- Telegram Init ---
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Раскрыть приложение на весь экран
+        tg.ready();  // Сообщить телеграму, что приложение загрузилось
+        
+        // (Опционально) Красим шапку телеграма в цвет вашего фона
+        tg.setHeaderColor('#fafaf9'); // Цвет bg-stone-50
+        
+        const state = {
+            activeTab: 'overview',
+            isBreathing: true,
+            weight: 0
+        };
+
+        // --- Navigation Logic ---
+        function switchTab(tabId) {
+            // Hide all sections
+            document.querySelectorAll('.app-section').forEach(el => {
+                el.classList.add('hidden-section');
+            });
+            // Show active section
+            document.getElementById(tabId).classList.remove('hidden-section');
+            
+            // Update Nav Buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active-nav');
+                btn.classList.add('text-stone-500');
+            });
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            activeBtn.classList.add('active-nav');
+            activeBtn.classList.remove('text-stone-500');
+
+            state.activeTab = tabId;
+        }
+
+        // --- Interaction Logic ---
+        function toggleDetail(id) {
+            const el = document.getElementById(id);
+            if (el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        }
+
+        function calculateProtein() {
+            const weight = document.getElementById('weightInput').value;
+            const protein = Math.round(weight * 1.6);
+            document.getElementById('proteinResult').innerText = protein;
+        }
+
+        // --- Breathing Animation Logic ---
+        let breathInterval;
+        const breathText = document.getElementById('breathText');
+        const phases = ['Вдох', 'Задержка', 'Выдох', 'Задержка'];
+        let phaseIndex = 0;
+
+        function runBreathingCycle() {
+            breathText.innerText = phases[phaseIndex];
+            phaseIndex = (phaseIndex + 1) % 4;
+        }
+
+        function toggleBreathing() {
+            const circle = document.querySelector('.breathing-circle');
+            if (state.isBreathing) {
+                clearInterval(breathInterval);
+                circle.style.animationPlayState = 'paused';
+                breathText.innerText = 'Пауза';
+                state.isBreathing = false;
+            } else {
+                circle.style.animationPlayState = 'running';
+                runBreathingCycle(); // immediate update
+                breathInterval = setInterval(runBreathingCycle, 2000); // 2s per phase = 8s cycle
+                state.isBreathing = true;
+            }
+        }
+
+        // Initialize breathing
+        breathInterval = setInterval(runBreathingCycle, 2000);
+
+        // --- Charts Implementation (Chart.js) ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // Common Chart Options for Clean Look
+            Chart.defaults.font.family = "'Inter', sans-serif";
+            Chart.defaults.color = '#57534e';
+            
+            // 1. Longevity Pie Chart
+            const ctxPie = document.getElementById('longevityPieChart').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'pie',
+                data: {
+                    labels: ['Образ жизни (Эпигенетика)', 'Генетика'],
+                    datasets: [{
+                        data: [80, 20],
+                        backgroundColor: ['#84a98c', '#d6d3d1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // 2. Circadian Line Chart
+            const ctxLine = document.getElementById('circadianChart').getContext('2d');
+            new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: ['06:00', '09:00', '12:00', '15:00', '18:00', '21:00', '00:00', '03:00'],
+                    datasets: [
+                        {
+                            label: 'Кортизол (Энергия)',
+                            data: [30, 90, 80, 60, 40, 20, 10, 5],
+                            borderColor: '#e07a5f',
+                            tension: 0.4,
+                            fill: false
+                        },
+                        {
+                            label: 'Мелатонин (Сон)',
+                            data: [10, 5, 5, 10, 20, 60, 95, 80],
+                            borderColor: '#292524',
+                            tension: 0.4,
+                            fill: false,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { display: false },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 3. Nutrition Donut
+            const ctxDonut = document.getElementById('nutritionDonut').getContext('2d');
+            new Chart(ctxDonut, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Овощи/Зелень', 'Белки', 'Полезные Жиры', 'Сложные Углеводы'],
+                    datasets: [{
+                        data: [50, 25, 15, 10],
+                        backgroundColor: ['#84a98c', '#e07a5f', '#fca311', '#d6d3d1'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 12 } }
+                    }
+                }
+            });
+
+            // 4. Heart Rate Bar Chart
+            const ctxBar = document.getElementById('heartRateChart').getContext('2d');
+            new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['Зона 1 (Разминка)', 'Зона 2 (Жиросжигание)', 'Зона 3 (Аэробная)', 'Зона 4 (Анаэробная)', 'Зона 5 (Макс)'],
+                    datasets: [{
+                        label: '% Времени тренировок',
+                        data: [10, 80, 5, 4, 1],
+                        backgroundColor: ['#d6d3d1', '#84a98c', '#d6d3d1', '#e07a5f', '#991b1b'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
